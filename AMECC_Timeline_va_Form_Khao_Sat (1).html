@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMECC — Timeline &amp; Form khảo sát</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+  :root{
+    --bg:#f8f7f4; --card:#ffffff; --border:#e5e3dc; --text:#1a1917; --muted:#6b6860; --subtle:#9c9a92;
+    --navy:#1e3a8a; --navy-light:#eff6ff;
+    --amber:#92400e; --amber-light:#fffbeb;
+    --teal:#0f6e56; --teal-light:#f0fdfa;
+    --coral:#993c1d; --coral-light:#fef2ee;
+    --blue2:#185fa5; --blue2-light:#eff6ff;
+    --gray-band:#f1efe8; --gray-text:#44443f;
+    --done:#16a34a;
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;}
+  header{background:var(--card);border-bottom:1px solid var(--border);padding:18px 28px;position:sticky;top:0;z-index:10;}
+  header .badge{display:inline-block;background:var(--navy);color:#fff;font-size:11px;font-weight:600;padding:3px 9px;border-radius:5px;letter-spacing:.3px;margin-right:10px;}
+  header h1{font-size:19px;font-weight:600;display:inline;}
+  header p{font-size:12px;color:var(--muted);margin-top:6px;}
+
+  .outer-tabs{background:var(--card);border-bottom:1px solid var(--border);display:flex;gap:2px;padding:0 28px;position:sticky;top:64px;z-index:8;}
+  .outer-tab-btn{height:44px;padding:0 20px;border:none;background:transparent;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;display:flex;align-items:center;gap:7px;}
+  .outer-tab-btn.active{color:var(--navy);border-bottom-color:var(--navy);}
+  .view{display:none;}
+  .view.active{display:block;}
+  #view-timeline main{max-width:1150px;margin:0 auto;padding:28px;}
+  #view-form main{max-width:820px;margin:0 auto;padding:28px;}
+  #view-framework main{max-width:860px;margin:0 auto;padding:28px;}
+  #view-framework table.dyn th{font-weight:600;}
+  #view-framework table.dyn td{font-size:12.5px;line-height:1.5;}
+  #view-form .tabs{position:sticky;top:108px;}
+  .footnote{font-size:11px;color:var(--subtle);margin-top:14px;line-height:1.6;}
+
+/* ===== Timeline view styles ===== */
+
+  section{margin-bottom:36px;}
+  h2{font-size:15px;font-weight:600;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+  h2 .n{width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+
+  .overall{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin-bottom:16px;}
+  .overall .bar-outer{flex:1;height:8px;background:var(--gray-band);border-radius:4px;overflow:hidden;}
+  .overall .bar-inner{height:100%;background:var(--done);width:0%;transition:width .3s;}
+  .overall .count{font-size:12.5px;color:var(--muted);white-space:nowrap;}
+  .save-row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap;}
+  .save-status{font-size:11.5px;color:var(--subtle);}
+  .btn{font-size:12px;background:var(--card);border:1px solid var(--border);border-radius:7px;padding:6px 12px;cursor:pointer;color:var(--text);}
+  .btn:hover{background:var(--gray-band);}
+
+  .gantt-wrap{overflow-x:auto;}
+  .gantt-inner{min-width:1040px;}
+  .week-header{display:flex;align-items:center;margin-bottom:6px;font-size:11px;}
+  .week-header .label{width:400px;flex-shrink:0;}
+  .week-header .track{position:relative;flex:1;height:18px;background-image:repeating-linear-gradient(to right, var(--border) 0, var(--border) 1px, transparent 1px, transparent 5.882%);}
+  .week-header .wk{position:absolute;top:0;width:5.882%;text-align:center;color:var(--muted);font-weight:600;}
+
+  .band{border-radius:7px;padding:8px 10px;margin-bottom:6px;}
+  .band-title{font-weight:600;font-size:12.5px;margin-bottom:6px;display:flex;align-items:center;gap:8px;}
+  .band-title .prog{font-size:10.5px;font-weight:500;color:var(--muted);background:rgba(255,255,255,.6);padding:1px 7px;border-radius:9px;}
+
+  .row{display:flex;align-items:center;min-height:26px;margin-bottom:3px;font-size:11.5px;padding:2px 0;border-radius:4px;transition:background .15s;}
+  .row:hover{background:rgba(0,0,0,.02);}
+  .row.sub .label{padding-left:20px;color:var(--muted);}
+  .label{width:400px;flex-shrink:0;color:var(--gray-text);padding-right:10px;display:flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .label span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .tick{width:14px;height:14px;flex-shrink:0;accent-color:var(--done);cursor:pointer;}
+  .track{position:relative;flex:1;height:16px;background-image:repeating-linear-gradient(to right, var(--border) 0, var(--border) 1px, transparent 1px, transparent 5.882%);}
+  .bar{position:absolute;top:0;height:16px;border-radius:4px;transition:background .2s,opacity .2s;}
+  .row.done .label span:first-of-type{text-decoration:line-through;color:var(--subtle);}
+  .row.done .bar{background:var(--done) !important;opacity:.55;}
+
+  .who-tag{font-size:9.5px;font-weight:600;padding:1px 7px;border-radius:9px;white-space:nowrap;flex-shrink:0;}
+  .who-tag.base{background:var(--navy-light);color:var(--navy);border:1px solid #bfdbfe;}
+  .who-tag.client{background:var(--amber-light);color:var(--amber);border:1px solid #fde68a;}
+
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:11.5px;color:var(--muted);align-items:center;}
+  .swatch{width:12px;height:12px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px;}
+  
+/* ===== Form view styles ===== */
+
+  .tabs{background:var(--card);border-bottom:1px solid var(--border);display:flex;gap:2px;padding:0 28px;position:sticky;top:78px;z-index:9;}
+  .tab-btn{height:42px;padding:0 18px;border:none;background:transparent;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;}
+  .tab-btn.active{color:var(--navy);border-bottom-color:var(--navy);}
+
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px 20px;margin-bottom:18px;}
+  .card h2{font-size:14px;font-weight:600;margin-bottom:6px;}
+  .card .hint{font-size:11.5px;color:var(--subtle);margin-bottom:12px;}
+
+  table.dyn{width:100%;border-collapse:collapse;margin-bottom:10px;table-layout:fixed;}
+  table.dyn th{font-size:11px;color:var(--muted);text-align:left;padding:6px 8px;background:var(--gray-band);font-weight:600;}
+  table.dyn td{padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top;}
+  table.dyn input, table.dyn textarea{width:100%;font-size:12.5px;padding:5px 7px;border:1px solid var(--border);border-radius:5px;font-family:inherit;}
+  table.dyn textarea{min-height:44px;resize:vertical;}
+  .src-list{display:block;}
+  .src-opt{display:block;font-size:11.5px;font-weight:400;color:var(--text);cursor:pointer;margin-bottom:4px;white-space:normal;}
+  .src-opt input{width:13px;height:13px;margin-right:6px;vertical-align:middle;}
+  .row-del{background:none;border:none;color:#b91c1c;cursor:pointer;font-size:14px;padding:4px;}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;}
+
+  .field-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:4px;}
+  @media(max-width:700px){.field-row{grid-template-columns:1fr;}}
+  .field label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;font-weight:500;}
+  .field input[type=text], .field input[type=date], textarea{
+    width:100%;font-size:13px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--text);font-family:inherit;
+  }
+  textarea{resize:vertical;min-height:100px;}
+
+  .btn{font-size:12.5px;background:#fff;border:1px solid var(--border);border-radius:7px;padding:6px 13px;cursor:pointer;color:var(--text);}
+  .btn:hover{background:var(--gray-band);}
+
+  .save-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:18px;}
+  .save-status{font-size:11.5px;color:var(--subtle);flex:1;}
+
+  
+</style>
+</head>
+<body>
+
+<header>
+  <span class="badge">AMECC × BASE</span>
+  <h1>Timeline triển khai &amp; Form khảo sát</h1>
+  <p>Theo dõi tiến độ chi tiết và ghi nhận kết quả khảo sát — trong cùng 1 file</p>
+</header>
+
+<div class="outer-tabs">
+  <button class="outer-tab-btn active" onclick="showView('timeline', this)">🗓 Timeline &amp; Tiến độ</button>
+  <button class="outer-tab-btn" onclick="showView('form', this)">📋 Form khảo sát</button>
+  <button class="outer-tab-btn" onclick="showView('framework', this)">🧭 Framework khảo sát</button>
+</div>
+
+<div id="view-timeline" class="view active">
+<main>
+
+  <section>
+    <h2><span class="n">•</span>Tiến độ tổng thể</h2>
+    <div class="overall">
+      <span class="count" id="overall-count">0 / 0 hoàn thành</span>
+      <div class="bar-outer"><div class="bar-inner" id="overall-bar"></div></div>
+      <span class="count" id="overall-pct">0%</span>
+    </div>
+    <div class="save-row">
+      <span id="tl-save-status" class="save-status">Chưa có thay đổi</span>
+      <button class="btn" onclick="exportProgress()">⬇ Xuất file sao lưu (.json)</button>
+      <label class="btn" style="cursor:pointer;">
+        ⬆ Nhập lại từ file
+        <input type="file" accept=".json" onchange="importProgress(this.files[0])" style="display:none;">
+      </label>
+    </div>
+    <p class="footnote">Tick được lưu tự động vào trình duyệt (localStorage) khi bạn mở file này trực tiếp (không phải xem trong khung preview của Claude.ai). Để chắc chắn không mất dữ liệu, dùng nút "Xuất file sao lưu" để tải về, và "Nhập lại từ file" khi mở trên máy/trình duyệt khác.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">1</span>Timeline chi tiết theo từng công việc (11 tuần)</h2>
+    <div class="gantt-wrap">
+      <div class="gantt-inner" id="gantt-root">
+<div class="week-header"><div class="label" style="font-weight:600;color:var(--gray-text);border-right:1px solid var(--border);">Nội dung công việc</div><div class="track"><div class="wk" style="left:0.000%;text-align:left;padding-left:2px;">0</div><div class="wk" style="left:9.091%;">1</div><div class="wk" style="left:18.182%;">2</div><div class="wk" style="left:27.273%;">3</div><div class="wk" style="left:36.364%;">4</div><div class="wk" style="left:45.455%;">5</div><div class="wk" style="left:54.545%;">6</div><div class="wk" style="left:63.636%;">7</div><div class="wk" style="left:72.727%;">8</div><div class="wk" style="left:81.818%;">9</div><div class="wk" style="left:90.909%;">10</div></div></div>
+<div class="band" style="background:var(--gray-band);" id="band-prep">
+<div class="band-title" style="color:var(--gray-text);">Chuẩn bị (Tuần 0) <span class="prog" data-band="prep"></span></div>
+<div class="row" data-band="prep">
+  <label class="label"><input type="checkbox" class="tick" id="t1" onchange="onTick(this)"><span>Gửi lại thông tin quy trình khảo sát cũ</span><span class="who-tag base">Base</span></label>
+  <div class="track"><div class="bar" style="left:0.000%;width:9.091%;background:#b4b2a9;"></div></div>
+</div>
+<div class="row" data-band="prep">
+  <label class="label"><input type="checkbox" class="tick" id="t2" onchange="onTick(this)"><span>Gửi lại tài khoản SQL Server</span><span class="who-tag base">Base</span></label>
+  <div class="track"><div class="bar" style="left:0.000%;width:9.091%;background:#b4b2a9;"></div></div>
+</div>
+<div class="row" data-band="prep">
+  <label class="label"><input type="checkbox" class="tick" id="t3" onchange="onTick(this)"><span>Thông tin user truy cập riêng cho từng app</span><span class="who-tag base">Base</span></label>
+  <div class="track"><div class="bar" style="left:0.000%;width:9.091%;background:#b4b2a9;"></div></div>
+</div>
+<div class="row" data-band="prep">
+  <label class="label"><input type="checkbox" class="tick" id="t4" onchange="onTick(this)"><span>Các biểu mẫu theo dõi hiện tại (của 3 phòng + nhân sự)</span><span class="who-tag client">AMECC</span></label>
+  <div class="track"><div class="bar" style="left:0.000%;width:9.091%;background:#b4b2a9;"></div></div>
+</div>
+</div>
+<div class="band" style="background:var(--blue2-light);" id="band-hr">
+<div class="band-title" style="color:var(--blue2);">Báo cáo Nhân sự  ·  song song, Tuần 1–4 <span class="prog" data-band="hr"></span></div>
+<div class="row" data-band="hr">
+  <label class="label"><input type="checkbox" class="tick" id="t5" onchange="onTick(this)"><span>Khảo sát dữ liệu chấm công (check-in) &amp; biến động nhân sự</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:9.091%;background:#185fa5;"></div></div>
+</div>
+<div class="row" data-band="hr">
+  <label class="label"><input type="checkbox" class="tick" id="t6" onchange="onTick(this)"><span>Dựng báo cáo v1: biến động nhân sự + check-in</span></label>
+  <div class="track"><div class="bar" style="left:18.182%;width:18.182%;background:#185fa5;"></div></div>
+</div>
+<div class="row" data-band="hr">
+  <label class="label"><input type="checkbox" class="tick" id="t7" onchange="onTick(this)"><span>Tư vấn tối ưu &amp; bàn giao</span></label>
+  <div class="track"><div class="bar" style="left:36.364%;width:9.091%;background:#185fa5;"></div></div>
+</div>
+</div>
+<div class="band" style="background:var(--navy-light);" id="band-design">
+<div class="band-title" style="color:var(--navy);">1. Phòng Thiết kế  ·  Khảo sát Tuần 1–2 · Dựng báo cáo &amp; Tư vấn Tuần 3–5 (ƯU TIÊN 1) <span class="prog" data-band="design"></span></div>
+<div class="row" data-band="design">
+  <label class="label"><input type="checkbox" class="tick" id="t8" onchange="onTick(this)"><span>Khảo sát nhu cầu báo cáo của phòng</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:9.091%;background:#3b82f6;"></div></div>
+</div>
+<div class="row" data-band="design">
+  <label class="label"><input type="checkbox" class="tick" id="t9" onchange="onTick(this)"><span>Khảo sát file biểu mẫu (4 nguồn dữ liệu)</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:18.182%;background:#3b82f6;"></div></div>
+</div>
+<div class="row sub" data-band="design">
+  <label class="label"><input type="checkbox" class="tick" id="t10" onchange="onTick(this)"><span>↳ Dữ liệu lưu trữ trong nhà kho (kho dữ liệu tĩnh)</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:18.182%;background:#bfdbfe;"></div></div>
+</div>
+<div class="row sub" data-band="design">
+  <label class="label"><input type="checkbox" class="tick" id="t11" onchange="onTick(this)"><span>↳ Dữ liệu phát sinh trong quy trình vận hành</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:18.182%;background:#bfdbfe;"></div></div>
+</div>
+<div class="row sub" data-band="design">
+  <label class="label"><input type="checkbox" class="tick" id="t12" onchange="onTick(this)"><span>↳ Nguồn dữ liệu lấy từ các phòng ban khác</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:18.182%;background:#bfdbfe;"></div></div>
+</div>
+<div class="row sub" data-band="design">
+  <label class="label"><input type="checkbox" class="tick" id="t13" onchange="onTick(this)"><span>↳ Dữ liệu trả ra cho các phòng ban khác</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:18.182%;background:#bfdbfe;"></div></div>
+</div>
+<div class="row" data-band="design">
+  <label class="label"><input type="checkbox" class="tick" id="t14" onchange="onTick(this)"><span>Đánh giá quy trình hiện tại</span></label>
+  <div class="track"><div class="bar" style="left:18.182%;width:9.091%;background:#3b82f6;"></div></div>
+</div>
+<div class="row" data-band="design">
+  <label class="label"><input type="checkbox" class="tick" id="t15" onchange="onTick(this)"><span>Xử lý dữ liệu &amp; dựng báo cáo v1 trên mẫu có sẵn</span></label>
+  <div class="track"><div class="bar" style="left:27.273%;width:18.182%;background:#3b82f6;"></div></div>
+</div>
+<div class="row sub" data-band="design">
+  <label class="label"><input type="checkbox" class="tick" id="t16" onchange="onTick(this)"><span>↳ Thu thập &amp; chuẩn hóa dữ liệu theo 4 nguồn đã khảo sát</span></label>
+  <div class="track"><div class="bar" style="left:27.273%;width:18.182%;background:#bfdbfe;"></div></div>
+</div>
+<div class="row sub" data-band="design">
+  <label class="label"><input type="checkbox" class="tick" id="t17" onchange="onTick(this)"><span>↳ Làm sạch, xử lý &amp; ánh xạ dữ liệu vào cấu trúc báo cáo</span></label>
+  <div class="track"><div class="bar" style="left:27.273%;width:18.182%;background:#bfdbfe;"></div></div>
+</div>
+<div class="row sub" data-band="design">
+  <label class="label"><input type="checkbox" class="tick" id="t18" onchange="onTick(this)"><span>↳ Dựng báo cáo v1 trên mẫu có sẵn (giao diện, công thức, KPI)</span></label>
+  <div class="track"><div class="bar" style="left:27.273%;width:18.182%;background:#bfdbfe;"></div></div>
+</div>
+<div class="row sub" data-band="design">
+  <label class="label"><input type="checkbox" class="tick" id="t19" onchange="onTick(this)"><span>↳ Đối chiếu số liệu với phòng ban &amp; hiệu chỉnh</span></label>
+  <div class="track"><div class="bar" style="left:27.273%;width:18.182%;background:#bfdbfe;"></div></div>
+</div>
+<div class="row" data-band="design">
+  <label class="label"><input type="checkbox" class="tick" id="t20" onchange="onTick(this)"><span>Tư vấn điều chỉnh tối ưu vận hành</span></label>
+  <div class="track"><div class="bar" style="left:45.455%;width:9.091%;background:#3b82f6;"></div></div>
+</div>
+</div>
+<div class="band" style="background:var(--teal-light);" id="band-purchase">
+<div class="band-title" style="color:var(--teal);">2. Phòng Mua hàng  ·  Khảo sát Tuần 1–2 · Dựng báo cáo &amp; Tư vấn Tuần 5–7 <span class="prog" data-band="purchase"></span></div>
+<div class="row" data-band="purchase">
+  <label class="label"><input type="checkbox" class="tick" id="t21" onchange="onTick(this)"><span>Khảo sát nhu cầu báo cáo của phòng</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:9.091%;background:#0f9488;"></div></div>
+</div>
+<div class="row" data-band="purchase">
+  <label class="label"><input type="checkbox" class="tick" id="t22" onchange="onTick(this)"><span>Khảo sát file biểu mẫu (4 nguồn dữ liệu)</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:18.182%;background:#0f9488;"></div></div>
+</div>
+<div class="row sub" data-band="purchase">
+  <label class="label"><input type="checkbox" class="tick" id="t23" onchange="onTick(this)"><span>↳ Dữ liệu lưu trữ trong nhà kho (kho dữ liệu tĩnh)</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:18.182%;background:#99f6e4;"></div></div>
+</div>
+<div class="row sub" data-band="purchase">
+  <label class="label"><input type="checkbox" class="tick" id="t24" onchange="onTick(this)"><span>↳ Dữ liệu phát sinh trong quy trình vận hành</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:18.182%;background:#99f6e4;"></div></div>
+</div>
+<div class="row sub" data-band="purchase">
+  <label class="label"><input type="checkbox" class="tick" id="t25" onchange="onTick(this)"><span>↳ Nguồn dữ liệu lấy từ các phòng ban khác</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:18.182%;background:#99f6e4;"></div></div>
+</div>
+<div class="row sub" data-band="purchase">
+  <label class="label"><input type="checkbox" class="tick" id="t26" onchange="onTick(this)"><span>↳ Dữ liệu trả ra cho các phòng ban khác</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:18.182%;background:#99f6e4;"></div></div>
+</div>
+<div class="row" data-band="purchase">
+  <label class="label"><input type="checkbox" class="tick" id="t27" onchange="onTick(this)"><span>Đánh giá quy trình hiện tại</span></label>
+  <div class="track"><div class="bar" style="left:18.182%;width:9.091%;background:#0f9488;"></div></div>
+</div>
+<div class="row" data-band="purchase">
+  <label class="label"><input type="checkbox" class="tick" id="t28" onchange="onTick(this)"><span>Xử lý dữ liệu &amp; dựng báo cáo v1 trên mẫu có sẵn</span></label>
+  <div class="track"><div class="bar" style="left:45.455%;width:18.182%;background:#0f9488;"></div></div>
+</div>
+<div class="row sub" data-band="purchase">
+  <label class="label"><input type="checkbox" class="tick" id="t29" onchange="onTick(this)"><span>↳ Thu thập &amp; chuẩn hóa dữ liệu theo 4 nguồn đã khảo sát</span></label>
+  <div class="track"><div class="bar" style="left:45.455%;width:18.182%;background:#99f6e4;"></div></div>
+</div>
+<div class="row sub" data-band="purchase">
+  <label class="label"><input type="checkbox" class="tick" id="t30" onchange="onTick(this)"><span>↳ Làm sạch, xử lý &amp; ánh xạ dữ liệu vào cấu trúc báo cáo</span></label>
+  <div class="track"><div class="bar" style="left:45.455%;width:18.182%;background:#99f6e4;"></div></div>
+</div>
+<div class="row sub" data-band="purchase">
+  <label class="label"><input type="checkbox" class="tick" id="t31" onchange="onTick(this)"><span>↳ Dựng báo cáo v1 trên mẫu có sẵn (giao diện, công thức, KPI)</span></label>
+  <div class="track"><div class="bar" style="left:45.455%;width:18.182%;background:#99f6e4;"></div></div>
+</div>
+<div class="row sub" data-band="purchase">
+  <label class="label"><input type="checkbox" class="tick" id="t32" onchange="onTick(this)"><span>↳ Đối chiếu số liệu với phòng ban &amp; hiệu chỉnh</span></label>
+  <div class="track"><div class="bar" style="left:45.455%;width:18.182%;background:#99f6e4;"></div></div>
+</div>
+<div class="row" data-band="purchase">
+  <label class="label"><input type="checkbox" class="tick" id="t33" onchange="onTick(this)"><span>Tư vấn điều chỉnh tối ưu vận hành</span></label>
+  <div class="track"><div class="bar" style="left:63.636%;width:9.091%;background:#0f9488;"></div></div>
+</div>
+</div>
+<div class="band" style="background:var(--coral-light);" id="band-pmo">
+<div class="band-title" style="color:var(--coral);">3. Ban QLDA  ·  Khảo sát Tuần 1–2 · Dựng báo cáo &amp; Tư vấn Tuần 7–9 <span class="prog" data-band="pmo"></span></div>
+<div class="row" data-band="pmo">
+  <label class="label"><input type="checkbox" class="tick" id="t34" onchange="onTick(this)"><span>Khảo sát nhu cầu báo cáo của phòng</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:9.091%;background:#ea580c;"></div></div>
+</div>
+<div class="row" data-band="pmo">
+  <label class="label"><input type="checkbox" class="tick" id="t35" onchange="onTick(this)"><span>Khảo sát file biểu mẫu (4 nguồn dữ liệu)</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:18.182%;background:#ea580c;"></div></div>
+</div>
+<div class="row sub" data-band="pmo">
+  <label class="label"><input type="checkbox" class="tick" id="t36" onchange="onTick(this)"><span>↳ Dữ liệu lưu trữ trong nhà kho (kho dữ liệu tĩnh)</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:18.182%;background:#fed7aa;"></div></div>
+</div>
+<div class="row sub" data-band="pmo">
+  <label class="label"><input type="checkbox" class="tick" id="t37" onchange="onTick(this)"><span>↳ Dữ liệu phát sinh trong quy trình vận hành</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:18.182%;background:#fed7aa;"></div></div>
+</div>
+<div class="row sub" data-band="pmo">
+  <label class="label"><input type="checkbox" class="tick" id="t38" onchange="onTick(this)"><span>↳ Nguồn dữ liệu lấy từ các phòng ban khác</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:18.182%;background:#fed7aa;"></div></div>
+</div>
+<div class="row sub" data-band="pmo">
+  <label class="label"><input type="checkbox" class="tick" id="t39" onchange="onTick(this)"><span>↳ Dữ liệu trả ra cho các phòng ban khác</span></label>
+  <div class="track"><div class="bar" style="left:9.091%;width:18.182%;background:#fed7aa;"></div></div>
+</div>
+<div class="row" data-band="pmo">
+  <label class="label"><input type="checkbox" class="tick" id="t40" onchange="onTick(this)"><span>Đánh giá quy trình hiện tại</span></label>
+  <div class="track"><div class="bar" style="left:18.182%;width:9.091%;background:#ea580c;"></div></div>
+</div>
+<div class="row" data-band="pmo">
+  <label class="label"><input type="checkbox" class="tick" id="t41" onchange="onTick(this)"><span>Xử lý dữ liệu &amp; dựng báo cáo v1 trên mẫu có sẵn</span></label>
+  <div class="track"><div class="bar" style="left:63.636%;width:18.182%;background:#ea580c;"></div></div>
+</div>
+<div class="row sub" data-band="pmo">
+  <label class="label"><input type="checkbox" class="tick" id="t42" onchange="onTick(this)"><span>↳ Thu thập &amp; chuẩn hóa dữ liệu theo 4 nguồn đã khảo sát</span></label>
+  <div class="track"><div class="bar" style="left:63.636%;width:18.182%;background:#fed7aa;"></div></div>
+</div>
+<div class="row sub" data-band="pmo">
+  <label class="label"><input type="checkbox" class="tick" id="t43" onchange="onTick(this)"><span>↳ Làm sạch, xử lý &amp; ánh xạ dữ liệu vào cấu trúc báo cáo</span></label>
+  <div class="track"><div class="bar" style="left:63.636%;width:18.182%;background:#fed7aa;"></div></div>
+</div>
+<div class="row sub" data-band="pmo">
+  <label class="label"><input type="checkbox" class="tick" id="t44" onchange="onTick(this)"><span>↳ Dựng báo cáo v1 trên mẫu có sẵn (giao diện, công thức, KPI)</span></label>
+  <div class="track"><div class="bar" style="left:63.636%;width:18.182%;background:#fed7aa;"></div></div>
+</div>
+<div class="row sub" data-band="pmo">
+  <label class="label"><input type="checkbox" class="tick" id="t45" onchange="onTick(this)"><span>↳ Đối chiếu số liệu với phòng ban &amp; hiệu chỉnh</span></label>
+  <div class="track"><div class="bar" style="left:63.636%;width:18.182%;background:#fed7aa;"></div></div>
+</div>
+<div class="row" data-band="pmo">
+  <label class="label"><input type="checkbox" class="tick" id="t46" onchange="onTick(this)"><span>Tư vấn điều chỉnh tối ưu vận hành</span></label>
+  <div class="track"><div class="bar" style="left:81.818%;width:9.091%;background:#ea580c;"></div></div>
+</div>
+</div>
+<div class="band" style="background:var(--gray-band);" id="band-final">
+<div class="band-title" style="color:var(--gray-text);">Tổng hợp & phê duyệt chung <span class="prog" data-band="final"></span></div>
+<div class="row" data-band="final">
+  <label class="label" style="font-weight:600;"><input type="checkbox" class="tick" id="t47" onchange="onTick(this)"><span>Tổng hợp kết quả 3 phòng + nhân sự, phê duyệt phương án</span></label>
+  <div class="track"><div class="bar" style="left:90.909%;width:9.091%;background:#888780;"></div></div>
+</div>
+</div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span><span class="swatch" style="background:#b4b2a9;"></span>Chuẩn bị</span>
+      <span><span class="swatch" style="background:#3b82f6;"></span>Phòng Thiết kế</span>
+      <span><span class="swatch" style="background:#0f9488;"></span>Phòng Mua hàng</span>
+      <span><span class="swatch" style="background:#ea580c;"></span>Ban QLDA</span>
+      <span><span class="swatch" style="background:#185fa5;"></span>Nhân sự</span>
+      <span><span class="swatch" style="background:#888780;"></span>Tổng hợp</span>
+      <span><span class="swatch" style="background:#16a34a;"></span>Đã hoàn thành</span>
+    </div>
+    <p class="footnote">Việc thụt lề (↳) là công việc con của mục phía trên. Tick vào ô vuông bên trái để đánh dấu hoàn thành — thanh Gantt và % tiến độ sẽ tự cập nhật (không lưu lại sau khi tải lại trang).</p>
+  </section>
+
+</main>
+</div>
+
+<div id="view-form" class="view">
+<div class="tabs">
+  <button class="tab-btn active" data-dept="design" onclick="showTab('design', this)">Phòng Thiết kế</button>
+  <button class="tab-btn" data-dept="purchase" onclick="showTab('purchase', this)">Phòng Mua hàng</button>
+  <button class="tab-btn" data-dept="pmo" onclick="showTab('pmo', this)">Ban QLDA</button>
+</div>
+
+<main>
+
+  <div class="save-bar">
+    <span id="save-status" class="save-status">Chưa có thay đổi</span>
+    <button class="btn" onclick="exportData()">⬇ Xuất file kết quả (.json)</button>
+    <label class="btn" style="cursor:pointer;">
+      ⬆ Nhập lại từ file
+      <input type="file" accept=".json" onchange="importData(this.files[0])" style="display:none;">
+    </label>
+  </div>
+  <p class="footnote" style="margin-top:-10px;margin-bottom:18px;">Dữ liệu tự lưu vào trình duyệt khi mở file trực tiếp (không phải trong khung preview). Dùng nút "Xuất file kết quả" để sao lưu / gửi lại — có thể nhập lại (Import) trên máy khác.</p>
+
+  <div id="panel-design" class="panel active" data-dept="design"></div>
+  <div id="panel-purchase" class="panel" data-dept="purchase"></div>
+  <div id="panel-pmo" class="panel" data-dept="pmo"></div>
+
+</main>
+</div>
+
+<div id="view-framework" class="view">
+<main>
+
+  <section>
+    <h2 style="border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:14px;font-size:15px;font-weight:600;">Framework buổi khảo sát</h2>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:18px;">Khung áp dụng thống nhất cho mỗi buổi khảo sát tại Phòng Thiết kế, Phòng Mua hàng, Ban QLDA và luồng Nhân sự.</p>
+  </section>
+
+  <div class="card">
+    <h2>1. Nội dung 1 buổi khảo sát</h2>
+    <div class="hint">Tương ứng đúng 3 mục cần điền trong Form khảo sát.</div>
+    <table class="dyn" style="table-layout:auto;">
+      <thead><tr><th style="width:22%;">Mục</th><th style="width:78%;">Nội dung cần khai thác</th></tr></thead>
+      <tbody>
+        <tr><td><b>A. Nhu cầu báo cáo</b></td><td>Câu hỏi quản trị phòng cần trả lời, tần suất mong muốn xem báo cáo, góc nhìn cần có</td></tr>
+        <tr><td style="vertical-align:top;"><b>B. Biểu mẫu hiện tại</b></td><td>
+          Với mỗi biểu mẫu/file đang dùng, cần khai thác đủ 5 câu hỏi:
+          <ol style="margin:8px 0 0 18px;padding:0;">
+            <li style="margin-bottom:6px;">Dữ liệu trong file là gì? <span style="color:var(--subtle);">(định nghĩa dữ liệu)</span></li>
+            <li style="margin-bottom:6px;">Dữ liệu nào được sinh ra từ quy trình? <span style="color:var(--subtle);">(phát sinh trong vận hành)</span></li>
+            <li style="margin-bottom:6px;">Đã có quy trình trên Base chưa? Thiếu gì? <span style="color:var(--subtle);">(hiện trạng & khoảng trống cần bổ sung)</span></li>
+            <li style="margin-bottom:6px;">Dữ liệu đó có lấy từ phòng ban nào không? <span style="color:var(--subtle);">(nhận từ phòng ban khác)</span></li>
+            <li>Dữ liệu có trả ra cho phòng ban nào không? <span style="color:var(--subtle);">(trả ra cho phòng ban khác)</span></li>
+          </ol>
+        </td></tr>
+        <tr><td><b>C. Đánh giá quy trình</b></td><td>Điểm mạnh, điểm hạn chế/rủi ro của quy trình hiện tại, đề xuất/ghi chú thêm</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>2. Định nghĩa 4 loại nguồn dữ liệu</h2>
+    <div class="hint">Dùng khi điền mục B — 1 biểu mẫu có thể thuộc nhiều loại cùng lúc.</div>
+    <table class="dyn" style="table-layout:auto;">
+      <thead><tr><th style="width:30%;">Loại</th><th style="width:70%;">Định nghĩa</th></tr></thead>
+      <tbody>
+        <tr><td><b>Lưu trữ trong nhà kho</b></td><td>Dữ liệu tĩnh, đã có sẵn, không thay đổi thường xuyên (kho dữ liệu tĩnh)</td></tr>
+        <tr><td><b>Phát sinh trong vận hành</b></td><td>Dữ liệu phát sinh hàng ngày trong quá trình vận hành thực tế của phòng</td></tr>
+        <tr><td><b>Nhận từ phòng ban khác</b></td><td>Dữ liệu đầu vào mà phòng nhận được từ một phòng ban khác</td></tr>
+        <tr><td><b>Trả ra cho phòng ban khác</b></td><td>Dữ liệu đầu ra mà phòng cung cấp cho một phòng ban khác sử dụng</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>3. Cách thức thực hiện buổi khảo sát</h2>
+    <table class="dyn" style="table-layout:auto;">
+      <thead><tr><th style="width:26%;">Bước</th><th style="width:74%;">Mô tả</th></tr></thead>
+      <tbody>
+        <tr><td><b>Phỏng vấn trực tiếp</b></td><td>Làm việc với đại diện phòng ban theo bảng câu hỏi chuẩn hóa (mục A)</td></tr>
+        <tr><td><b>Thu thập biểu mẫu thực tế</b></td><td>Rà soát file/biểu mẫu đang dùng ngay tại buổi khảo sát, phân loại theo 4 nguồn dữ liệu (mục B)</td></tr>
+        <tr><td><b>Ghi nhận đánh giá</b></td><td>Trao đổi và ghi lại điểm mạnh, hạn chế, đề xuất của phòng ban (mục C)</td></tr>
+        <tr><td><b>Tổng hợp ngay tại chỗ</b></td><td>Điền trực tiếp vào Form khảo sát (mục A/B/C) trong hoặc ngay sau buổi làm việc, tránh ghi nhớ sai lệch</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+</div>
+
+<script>
+
+var TL_STORAGE_KEY = 'amecc_timeline_progress_v1';
+
+function getAllTickIds(){
+  return Array.prototype.map.call(document.querySelectorAll('.tick'), function(el){ return el.id; });
+}
+function saveState(){
+  var state = {};
+  document.querySelectorAll('.tick').forEach(function(el){ state[el.id] = el.checked; });
+  try{
+    localStorage.setItem(TL_STORAGE_KEY, JSON.stringify(state));
+    tlSetSaveStatus('Đã lưu lúc ' + new Date().toLocaleTimeString('vi-VN'));
+  }catch(e){
+    tlSetSaveStatus('Không lưu được vào trình duyệt (đang xem trong khung preview) — dùng nút "Xuất file sao lưu" để lưu thủ công.');
+  }
+}
+function tlSetSaveStatus(text){
+  var el = document.getElementById('tl-save-status');
+  if(el) el.textContent = text;
+}
+function loadState(){
+  var raw = null;
+  try{ raw = localStorage.getItem(TL_STORAGE_KEY); }catch(e){ raw = null; }
+  if(!raw) return;
+  applyState(JSON.parse(raw));
+  tlSetSaveStatus('Đã khôi phục tiến độ đã lưu trước đó.');
+}
+function applyState(state){
+  document.querySelectorAll('.tick').forEach(function(el){
+    if(state.hasOwnProperty(el.id)){
+      el.checked = !!state[el.id];
+      var row = el.closest('.row');
+      if(row) row.classList.toggle('done', el.checked);
+    }
+  });
+  document.querySelectorAll('.band').forEach(function(band){
+    var id = band.id ? band.id.replace('band-','') : null;
+    if(id) updateBandProgress(id);
+  });
+  updateOverall();
+}
+function exportProgress(){
+  var state = {};
+  document.querySelectorAll('.tick').forEach(function(el){ state[el.id] = el.checked; });
+  var blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'amecc_timeline_progress_' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  tlSetSaveStatus('Đã xuất file sao lưu.');
+}
+function importProgress(file){
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      var state = JSON.parse(e.target.result);
+      applyState(state);
+      saveState();
+      tlSetSaveStatus('Đã nhập lại tiến độ từ file.');
+    }catch(err){
+      tlSetSaveStatus('File không hợp lệ.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function updateBandProgress(bandId){
+  var rows = document.querySelectorAll('.row[data-band="'+bandId+'"]');
+  var total = rows.length, done = 0;
+  rows.forEach(function(r){ if(r.classList.contains('done')) done++; });
+  var el = document.querySelector('.prog[data-band="'+bandId+'"]');
+  if(el) el.textContent = done + '/' + total + ' hoàn thành';
+}
+function updateOverall(){
+  var rows = document.querySelectorAll('.row[data-band]');
+  var total = rows.length, done = 0;
+  rows.forEach(function(r){ if(r.classList.contains('done')) done++; });
+  var pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById('overall-count').textContent = done + ' / ' + total + ' hoàn thành';
+  document.getElementById('overall-pct').textContent = pct + '%';
+  document.getElementById('overall-bar').style.width = pct + '%';
+}
+function onTick(input){
+  var row = input.closest('.row');
+  row.classList.toggle('done', input.checked);
+  updateBandProgress(row.getAttribute('data-band'));
+  updateOverall();
+  saveState();
+}
+document.querySelectorAll('.band').forEach(function(band){
+  var id = band.id ? band.id.replace('band-','') : null;
+  if(id) updateBandProgress(id);
+});
+updateOverall();
+loadState();
+
+
+
+var DEPTS = [
+  {key:'design', label:'Phòng Thiết kế'},
+  {key:'purchase', label:'Phòng Mua hàng'},
+  {key:'pmo', label:'Ban QLDA'}
+];
+var FIELDS = ['date','needs','strengths','weaknesses','notes'];
+var DATA_TYPE_OPTIONS = [
+  'Lưu trữ trong nhà kho (kho dữ liệu tĩnh)',
+  'Phát sinh trong quy trình vận hành',
+  'Nhận từ phòng ban khác',
+  'Trả ra cho phòng ban khác'
+];
+function escapeHtml(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function formRowHtml(name, def, types, direction, note){
+  name=name||''; def=def||''; direction=direction||''; note=note||''; types=types||[];
+  var boxes = DATA_TYPE_OPTIONS.map(function(o){
+    var checked = types.indexOf(o) !== -1 ? ' checked' : '';
+    return '<label class="src-opt"><input type="checkbox" value="'+escapeHtml(o)+'" onchange="onChange()"'+checked+'> '+escapeHtml(o)+'</label>';
+  }).join('');
+  return '<tr>'
+    + '<td><input type="text" value="'+escapeHtml(name)+'" oninput="onChange()"></td>'
+    + '<td><textarea oninput="onChange()">'+escapeHtml(def)+'</textarea></td>'
+    + '<td><div class="src-list">'+boxes+'</div></td>'
+    + '<td><textarea oninput="onChange()">'+escapeHtml(direction)+'</textarea></td>'
+    + '<td><textarea oninput="onChange()">'+escapeHtml(note)+'</textarea></td>'
+    + '<td><button class="row-del" onclick="this.closest(\'tr\').remove();onChange();">✕</button></td>'
+    + '</tr>';
+}
+function addFormRow(deptKey, name, def, types, direction, note){
+  var tbody = document.querySelector('#'+deptKey+'_forms_table tbody');
+  tbody.insertAdjacentHTML('beforeend', formRowHtml(name, def, types, direction, note));
+}
+
+function fieldBlock(deptKey){
+  return ''
+  + '<div class="card">'
+  + '  <h2>Thông tin chung</h2>'
+  + '  <div class="field" style="max-width:220px;">'
+  + '    <label>Ngày khảo sát</label><input type="date" id="'+deptKey+'_date" oninput="onChange()">'
+  + '  </div>'
+  + '</div>'
+
+  + '<div class="card">'
+  + '  <h2>A. Nhu cầu báo cáo của phòng</h2>'
+  + '  <div class="hint">Câu hỏi quản trị cần trả lời, tần suất mong muốn, góc nhìn...</div>'
+  + '  <textarea id="'+deptKey+'_needs" oninput="onChange()" placeholder="Ví dụ: Khối lượng thực hiện và kế hoạch đang thế nào? — cần xem hàng ngày, theo dự án..."></textarea>'
+  + '</div>'
+
+  + '<div class="card">'
+  + '  <h2>B. Biểu mẫu hiện tại</h2>'
+  + '  <div class="hint">Mỗi dòng là 1 biểu mẫu/file đang dùng. Loại dữ liệu chọn được nhiều.</div>'
+  + '  <table class="dyn" id="'+deptKey+'_forms_table">'
+  + '    <thead><tr><th style="width:16%;">Tên biểu mẫu</th><th style="width:19%;">Định nghĩa dữ liệu</th><th style="width:23%;">Loại dữ liệu (chọn nhiều)</th><th style="width:19%;">Hướng xử lý</th><th style="width:18%;">Ghi chú</th><th style="width:5%;"></th></tr></thead>'
+  + '    <tbody></tbody>'
+  + '  </table>'
+  + '  <div class="btn-row"><button class="btn" onclick="addFormRow(\''+deptKey+'\')">+ Thêm dòng</button></div>'
+  + '</div>'
+
+  + '<div class="card">'
+  + '  <h2>C. Đánh giá quy trình hiện tại</h2>'
+  + '  <div class="field-row" style="grid-template-columns:1fr 1fr;">'
+  + '    <div class="field"><label>Điểm mạnh</label><textarea id="'+deptKey+'_strengths" oninput="onChange()"></textarea></div>'
+  + '    <div class="field"><label>Điểm hạn chế / rủi ro</label><textarea id="'+deptKey+'_weaknesses" oninput="onChange()"></textarea></div>'
+  + '  </div>'
+  + '  <div class="field"><label>Đề xuất / ghi chú thêm</label><textarea id="'+deptKey+'_notes" oninput="onChange()"></textarea></div>'
+  + '</div>';
+}
+
+function showTab(dept, btn){
+  document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById('panel-'+dept).classList.add('active');
+  btn.classList.add('active');
+}
+
+DEPTS.forEach(function(d){
+  document.getElementById('panel-'+d.key).innerHTML = fieldBlock(d.key);
+  addFormRow(d.key);
+});
+
+var STORAGE_KEY = 'amecc_survey_form_v2';
+
+function val(id){ var el = document.getElementById(id); return el ? el.value : ''; }
+function setVal(id, v){ var el = document.getElementById(id); if(el) el.value = v || ''; }
+
+function collectData(){
+  var data = {};
+  DEPTS.forEach(function(d){
+    var k = d.key;
+    var entry = {};
+    FIELDS.forEach(function(f){ entry[f] = val(k+'_'+f); });
+    var forms = [];
+    document.querySelectorAll('#'+k+'_forms_table tbody tr').forEach(function(tr){
+      var tds = tr.querySelectorAll('td');
+      var name = tds[0].querySelector('input').value;
+      var def = tds[1].querySelector('textarea').value;
+      var types = [];
+      tds[2].querySelectorAll('input[type=checkbox]:checked').forEach(function(cb){ types.push(cb.value); });
+      var direction = tds[3].querySelector('textarea').value;
+      var note = tds[4].querySelector('textarea').value;
+      forms.push({name:name, def:def, types:types, direction:direction, note:note});
+    });
+    entry.forms = forms;
+    data[k] = entry;
+  });
+  return data;
+}
+function applyData(data){
+  DEPTS.forEach(function(d){
+    var k = d.key;
+    var dd = data[k];
+    if(!dd) return;
+    FIELDS.forEach(function(f){ setVal(k+'_'+f, dd[f]); });
+    var tbody = document.querySelector('#'+k+'_forms_table tbody');
+    if(tbody){
+      tbody.innerHTML = '';
+      (dd.forms && dd.forms.length ? dd.forms : [{}]).forEach(function(row){
+        addFormRow(k, row.name, row.def, row.types, row.direction, row.note);
+      });
+    }
+  });
+}
+
+function setSaveStatus(text){
+  var el = document.getElementById('save-status');
+  if(el) el.textContent = text;
+}
+function onChange(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(collectData()));
+    setSaveStatus('Đã lưu lúc ' + new Date().toLocaleTimeString('vi-VN'));
+  }catch(e){
+    setSaveStatus('Không lưu được vào trình duyệt (đang xem trong khung preview) — dùng nút "Xuất file kết quả" để lưu thủ công.');
+  }
+}
+function loadSaved(){
+  var raw = null;
+  try{ raw = localStorage.getItem(STORAGE_KEY); }catch(e){ raw = null; }
+  if(!raw) return;
+  try{ applyData(JSON.parse(raw)); setSaveStatus('Đã khôi phục dữ liệu đã lưu trước đó.'); }catch(e){}
+}
+function exportData(){
+  var blob = new Blob([JSON.stringify(collectData(), null, 2)], {type:'application/json'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'amecc_khao_sat_' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setSaveStatus('Đã xuất file kết quả khảo sát.');
+}
+function importData(file){
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      applyData(JSON.parse(e.target.result));
+      onChange();
+      setSaveStatus('Đã nhập lại dữ liệu từ file.');
+    }catch(err){ setSaveStatus('File không hợp lệ.'); }
+  };
+  reader.readAsText(file);
+}
+
+loadSaved();
+
+
+function showView(view, btn){
+  document.querySelectorAll('.view').forEach(function(v){ v.classList.remove('active'); });
+  document.querySelectorAll('.outer-tab-btn').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById('view-'+view).classList.add('active');
+  btn.classList.add('active');
+}
+
+</script>
+</body>
+</html>
